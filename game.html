@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SafeQuest - Disaster Safety Quiz</title>
+<meta name="claude:search" content="A disaster safety quiz game. Players clear eight levels of five or ten questions, answering one of four options on 3D tiles and can ask for a hint.">
+<style>
+:root{--bg:#0b1020;--panel:#151c34;--edge:#090d1b;--line:#2a3457;--text:#eef2ff;--muted:#9aa6cc;--amber:#ffb224;--sky:#4cc3ff;--green:#1fbf75;--red:#f0475a}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.55;overflow-x:hidden;padding:20px 16px 32px}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--sky);outline-offset:3px}
+@keyframes up{from{opacity:0;transform:translateY(30px)}}
+.btn{display:inline-block;padding:13px 24px;border-radius:14px;font-weight:700;background:var(--amber);color:#1b1200;box-shadow:0 6px 0 #a96f00;transition:transform .15s,box-shadow .15s,opacity .2s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 8px 0 #a96f00}
+.btn:active{transform:translateY(5px);box-shadow:0 1px 0 #a96f00}
+.btn.alt{background:var(--panel);color:var(--text);box-shadow:0 6px 0 var(--edge),inset 0 0 0 1px var(--line)}
+.btn:disabled{opacity:.4;cursor:default;transform:none}
+.card{background:linear-gradient(160deg,#1c2545,var(--panel));border:1px solid var(--line);border-radius:22px;box-shadow:0 10px 0 var(--edge),0 30px 50px #0008}
+#game{max-width:760px;margin:auto}
+.hud{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;color:var(--muted);margin-bottom:10px}
+.hud b{color:var(--text);display:inline-block}
+.pop{animation:pop .5s}
+@keyframes pop{45%{transform:scale(1.6);color:var(--amber)}}
+.bar{height:10px;background:var(--edge);border-radius:9px;overflow:hidden;margin-bottom:24px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--sky),var(--amber));transition:width .6s cubic-bezier(.3,1.4,.5,1)}
+.q{padding:30px 24px;text-align:center;animation:flipIn .55s both;transform-origin:top}
+.tag{display:inline-block;font-size:.85rem;font-weight:700;color:var(--amber);border:1px solid #ffb22455;border-radius:99px;padding:3px 12px;margin-bottom:12px}
+.q h3{font-size:clamp(1.25rem,3.5vw,1.65rem);line-height:1.35}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:30px;perspective:800px}
+.slot{animation:flipIn .5s both}
+.opt{width:100%;height:100%;display:flex;align-items:center;gap:14px;text-align:left;padding:18px;border-radius:18px;background:linear-gradient(160deg,#263158,#1a2242);border:2px solid var(--line);box-shadow:0 9px 0 var(--edge),0 18px 26px #0007;transform-style:preserve-3d;transition:transform .15s,box-shadow .15s,background .35s,border-color .35s,opacity .35s}
+.opt kbd{font:800 1rem system-ui;min-width:36px;height:36px;display:grid;place-items:center;border-radius:11px;background:var(--edge);color:var(--amber);transform:translateZ(22px)}
+.opt span{transform:translateZ(14px)}
+.opt:not(:disabled):hover{border-color:var(--sky)}
+.opt:not(:disabled):active{box-shadow:0 2px 0 var(--edge);translate:0 6px}
+.opt:disabled{cursor:default;opacity:.45}
+.opt.right{opacity:1;background:var(--green);border-color:#8af0c0;color:#04200f;box-shadow:0 9px 0 #0d6d42,0 0 34px #1fbf7588;animation:cheer .6s;font-weight:700}
+.opt.wrong{opacity:1;background:var(--red);border-color:#ffb3bc;color:#2b0006;box-shadow:0 9px 0 #92202f;animation:shake .55s;font-weight:700}
+@keyframes cheer{40%{transform:translateY(-10px) scale(1.06) rotateX(14deg)}}
+@keyframes shake{20%,60%{transform:translateX(-10px) rotate(-1.5deg)}40%,80%{transform:translateX(10px) rotate(1.5deg)}}
+.tools{display:flex;justify-content:space-between;gap:12px;margin-top:30px}
+.note{margin-top:22px;padding:14px 18px;border-radius:14px;border-left:5px solid var(--sky);background:#13233f;animation:up .4s both}
+.result{padding:36px 22px;text-align:center;animation:flipIn .7s both}
+.medal{font-size:5rem;display:inline-block;animation:bounce 1.4s infinite}
+@keyframes bounce{50%{transform:translateY(-14px) rotateY(180deg)}}
+.big{font-size:3.2rem;font-weight:800;color:var(--amber)}
+.review{text-align:left;margin:20px 0}
+.review p{border-top:1px solid var(--line);padding:10px 0}
+.emo{position:fixed;bottom:-60px;z-index:30;pointer-events:none;animation:rise 1.8s ease-out both}
+@keyframes rise{15%{opacity:1}to{transform:translate(var(--x),-95vh) rotate(25deg) scale(1.3);opacity:0}}
+.bit{position:fixed;top:-12px;width:10px;height:14px;z-index:30;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+.opts{max-width:500px;margin-inline:auto}
+.slot{aspect-ratio:1;container-type:inline-size;min-width:0}
+.opt{position:relative;flex-direction:column;justify-content:space-between;align-items:stretch;text-align:center;padding:12px;gap:6px}
+.opt kbd{align-self:flex-start}
+.opt .pic{position:absolute;inset:0 0 18% 0;display:grid;place-items:center;font-style:normal;font-size:48cqw;line-height:1;opacity:.45;pointer-events:none;transition:transform .35s,opacity .35s}
+.opt:not(:disabled):hover .pic{transform:scale(1.12) rotate(-4deg);opacity:.65}
+.opt.right .pic,.opt.wrong .pic{opacity:.55}
+.opt span{position:relative;font-weight:700;font-size:clamp(.85rem,8cqw,1.05rem);line-height:1.3;background:#090d1bcc;color:#eef2ff;border-radius:10px;padding:7px 8px}
+@media (max-width:720px){.opts{grid-template-columns:1fr 1fr;gap:14px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="play">
+  <div id="game"></div>
+</main>
+
+<script>
+const T={Earthquake:["🌍"],Flood:["🌊"],Fire:["🔥"],Cyclone:["🌀"],Tsunami:["🏖️"],Landslide:["⛰️"],Heatwave:["☀️"],Lightning:["⚡"]};
+// [topic, type, question, right answer, 3 wrong, hint, explanation]
+const Q=[
+["Earthquake","Safety","What should you do when the ground starts shaking?","Drop, cover and hold on",["Run to the lift","Stand near a window","Climb on a chair"],"Think: get low and protect your head.","Getting under a sturdy table protects you from falling objects."],
+["Earthquake","Causes","What mainly causes earthquakes?","Movement of tectonic plates",["Heavy rainfall","Strong winds","Hot weather"],"It happens deep under the ground.","Stress builds between plates and is released suddenly."],
+["Earthquake","Precaution","How can you prepare your home for an earthquake?","Fix tall furniture to the wall",["Keep heavy items on top shelves","Hang mirrors above beds","Block the exit doors"],"Stop things from toppling.","Anchored furniture is much less likely to fall on someone."],
+["Earthquake","Safety","If you are outdoors during an earthquake, where should you go?","An open area",["Under a bridge","Beside a tall building","Near electric poles"],"Choose a place where nothing can fall on you.","Open ground is away from walls, glass and wires."],
+["Flood","Safety","What should you do when flood water is rising?","Move to higher ground",["Go to the basement","Swim for fun","Drive through the water"],"Water flows downward.","Higher ground keeps you out of the water's reach."],
+["Flood","Causes","Which of these can cause a flood?","Very heavy rainfall",["A sunny day","A light breeze","Moonlight"],"Look to the clouds.","Rivers and drains overflow when rain is too heavy."],
+["Flood","Precaution","Which water is safest to drink after a flood?","Boiled or treated water",["Flood water","Any clear-looking water","River water"],"Germs can hide in clear water.","Boiling or treating water helps prevent disease."],
+["Flood","Safety","You see a flooded road. What should you do?","Turn back and find another route",["Walk across quickly","Drive fast through it","Let a child test the depth"],"Depth and current can fool you.","Even shallow moving water can knock a person down."],
+["Fire","Safety","How should you move through a smoky room?","Crawl low under the smoke",["Stand tall and walk","Jump up and down","Hide in a cupboard"],"Smoke rises.","Cleaner air is usually near the floor."],
+["Fire","Safety","Your clothes catch fire. What should you do?","Stop, drop and roll",["Run fast","Wave your arms","Fan the flames"],"Three words. Do not run.","Rolling smothers the flames. Running feeds them air."],
+["Fire","Precaution","You smell a gas leak. What should you do first?","Open windows and do not touch switches",["Light a match to check","Switch on the fan","Start cooking"],"A tiny spark can ignite gas.","Ventilate, close the regulator if safe, and get out."],
+["Fire","Causes","Which is a common cause of house fires?","Short circuit",["Drinking water","Open curtains in daylight","Indoor plants"],"Think of electricity.","Damaged or overloaded wiring can start a fire."],
+["Cyclone","Causes","Where do cyclones form?","Over warm ocean water",["On snowy mountains","In deserts","Under the ground"],"They need heat and moisture.","Warm seas supply the energy for cyclones."],
+["Cyclone","Safety","Where is safest during a cyclone?","Indoors, away from windows",["On the beach","Under a big tree","On the roof"],"Strong winds throw objects and break glass.","A strong building protects you from flying debris."],
+["Cyclone","Precaution","What should you do when a cyclone warning is issued?","Follow official updates and be ready to leave",["Go fishing","Ignore it","Fly a kite"],"Listen to the authorities.","Early action saves lives."],
+["Cyclone","Safety","The wind suddenly stops during a cyclone. What should you do?","Stay inside, as it may be the eye",["Go out to play","Head to the sea","Open all the windows"],"The storm may only be pausing.","Strong winds can return quickly from the other direction."],
+["Tsunami","Causes","What usually causes a tsunami?","An undersea earthquake",["A thunderstorm","A full moon","Heavy traffic"],"Something shakes the sea floor.","A shifting sea floor pushes a huge amount of water."],
+["Tsunami","Safety","The sea suddenly pulls far back. What should you do?","Run to high ground at once",["Collect shells","Take photos","Walk into the sea"],"This is a warning sign.","A giant wave may follow within minutes."],
+["Tsunami","Precaution","What should people living on the coast know?","Their evacuation route",["The price of boats","Names of all fish","How to surf"],"You must know which way to go.","A practised route saves precious minutes."],
+["Tsunami","Safety","The first big wave has passed. What now?","Stay away until the all-clear",["Return to the beach","Go swimming","Stand on the shore"],"Waves come in a series.","Later waves can be bigger than the first."],
+["Landslide","Causes","Which activity increases the risk of landslides?","Cutting down trees on slopes",["Planting grass","Building good drains","Planting trees"],"Roots hold soil together.","Without roots, soil slides more easily."],
+["Landslide","Precaution","Which may warn of a landslide?","New cracks in the ground",["A rainbow","Cool breeze","Chirping birds"],"Look at the ground.","Cracks and tilting poles can mean the slope is moving."],
+["Landslide","Safety","A landslide is coming. Which way should you go?","Away from its path, to the side",["Straight downhill in its path","Towards it","Into a low valley"],"Get out of its way.","Moving sideways takes you out of the flow."],
+["Landslide","Precaution","What helps protect a hill slope?","Proper drainage and plants",["More digging","Dumping water on it","Removing all bushes"],"Manage water and hold the soil.","Drains reduce soaking and roots bind soil."],
+["Heatwave","Safety","What should you drink often in a heatwave?","Water",["Hot coffee","Alcohol","Nothing"],"The simplest drink of all.","Water replaces what you lose by sweating."],
+["Heatwave","Precaution","Which clothes are best in very hot weather?","Light, loose cotton clothes",["Thick woollen sweaters","Tight black jackets","Raincoats"],"Let your skin breathe.","Light cotton helps your body stay cool."],
+["Heatwave","Safety","Someone is hot, confused and fainting. What should you do?","Call for emergency help and cool them",["Make them exercise","Cover them with blankets","Leave them in the sun"],"This may be heatstroke.","Heatstroke is an emergency. Call 112 or 108 and cool the person at once."],
+["Heatwave","Precaution","When should you avoid going out in a heatwave?","12 noon to 4 pm",["5 to 6 am","8 to 9 pm","Midnight"],"When is the sun strongest?","Afternoon heat is the most dangerous."],
+["Lightning","Safety","Where should you NOT stand during lightning?","Under a tall tree",["Inside a house","Inside a school","Inside a hard-roofed car"],"Lightning likes tall things.","A strike on a tree can jump to people nearby."],
+["Lightning","Safety","You hear thunder while swimming. What should you do?","Get out and go indoors",["Keep swimming","Dive deeper","Float and watch"],"Water and electricity are a bad mix.","If you can hear thunder, lightning can reach you."],
+["Lightning","Precaution","What protects a building from lightning?","A lightning conductor",["A flag","A water tank","A wooden chair"],"A metal rod leading to the earth.","It carries the current safely into the ground."],
+["Lightning","Causes","Where does lightning come from?","Electric charge in thunderclouds",["Sunlight on water","Ocean tides","Earthquakes"],"Look at dark clouds.","Charges build up and discharge as a flash."],
+["Earthquake","Safety","The shaking has stopped. What should you watch out for?","Aftershocks",["Rainbows","High tide","Fog"],"More shaking can follow.","Smaller quakes can follow and bring down damaged walls."],
+["Flood","Safety","Fallen electric wires are in flood water. What should you do?","Stay far away and report it",["Touch them with a stick","Walk past through the water","Try to pull them out"],"Water carries electricity.","Live wires can electrify the water around them."],
+["Fire","Safety","Which should you use to leave a burning building?","Stairs",["Lift","Chimney","Store room"],"One of these can stop if power fails.","A lift can get stuck or open on the burning floor."],
+["Cyclone","Precaution","What is useful to keep ready before a cyclone?","Torch and spare batteries",["Balloons","Paper lanterns","Kites"],"The power may go out.","A torch lights your way safely during power cuts."],
+["Heatwave","Safety","Where should you rest on a very hot day?","In a cool, shaded place",["In a parked car","On a sunny terrace","Near the stove"],"Avoid direct heat.","Shade and airflow help your body cool down."],
+["Lightning","Safety","During a thunderstorm, which place is safest?","Inside a strong building",["An open field","A hilltop","A boat"],"Put walls and a roof around you.","A solid building gives far better protection than any open place."],
+["Landslide","Causes","What often triggers landslides in hilly areas?","Heavy continuous rain",["Gentle sunshine","Morning dew","Starlight"],"Soaked soil is heavy and weak.","Water loosens soil and rock on slopes."],
+["Fire","Precaution","What should you do with candles before sleeping?","Put them out",["Leave them burning","Move them near curtains","Keep them on the bed"],"An unwatched flame is risky.","Never leave a flame unattended."],
+["Flood","Precaution","Where should important papers be kept in flood-prone areas?","In a waterproof bag, up high",["On the floor","Outside the door","In the basement"],"Keep them dry.","A sealed bag placed high protects them from water."],
+["Earthquake","Safety","You are in bed when an earthquake starts. What should you do?","Stay there and cover your head",["Run down the stairs","Stand by the window","Jump off the balcony"],"Moving during shaking can injure you.","Stay put and protect your head with a pillow."],
+["Tsunami","Safety","You feel a strong quake near the sea. What should you do?","Move to high ground",["Watch the waves","Go fishing","Sleep on the beach"],"Do not wait for a warning.","A strong coastal quake is itself a warning sign."],
+["Fire","Safety","A small burn should first be treated with what?","Cool running water",["Butter","Toothpaste","Hot water"],"Take the heat away.","Cool the burn for about 20 minutes and seek medical help if serious."],
+["Cyclone","Safety","Should fishermen go to sea during a cyclone warning?","No, they should stay ashore",["Yes, for more fish","Yes, at night","Yes, in small boats"],"The sea becomes very rough.","High waves and winds can sink boats."],
+["Heatwave","Precaution","Which drink helps replace lost salts in hot weather?","ORS",["Alcohol","Strong coffee","Cola"],"Three letters, used for dehydration.","Oral rehydration solution replaces water and salts."],
+["Lightning","Safety","Which should you avoid using during a thunderstorm?","A plugged-in corded phone",["A spoon","A book","A pillow"],"Think of wires.","A lightning surge can travel along wires."],
+["Earthquake","Precaution","What should every family practise for disasters?","Evacuation drills",["Loud music","Night driving","Skipping meals"],"Practice makes action quick.","Drills help everyone stay calm and know what to do."],
+["Flood","Safety","Should children play in flood water?","No, never",["Yes, if it is warm","Yes, in groups","Yes, with toys"],"It hides many dangers.","It can carry germs, sharp objects and strong currents."],
+["Landslide","Safety","After a landslide, what should you do?","Stay away from the slide area",["Climb on the debris","Camp below the slope","Dig for fun"],"More soil may move.","Another slide can follow."]];
+
+// reference picture for each option, in the same order as Q
+const PICS="🪑 🛗 🪟 🧗|🌋 🌧️ 💨 🌡️|🗄️ 📦 🪞 🚪|🏞️ 🌉 🏢 🗼|⛰️ 🪜 🏊 🚗|🌧️ ☀️ 🍃 🌙|♨️ 🌊 🥛 🏞️|↩️ 🚶 🚗 🧒|🐢 🧍 🤸 🗄️|🔄 🏃 👋 🪭|🪟 🕯️ 🌀 🍳|🔌 🚰 🪟 🪴|🌊 🏔️ 🏜️ 🕳️|🏠 🏖️ 🌳 🛖|📻 🎣 🙈 🪁|👁️ ⚽ 🌊 🪟|🌍 ⛈️ 🌕 🚦|⛰️ 🐚 📸 🚶|🗺️ ⛵ 🐟 🏄|✋ 🏖️ 🏊 🧍|🪓 🌱 🚰 🌳|⚡ 🌈 🍃 🐦|↔️ ⬇️ 🎯 🏞️|🌿 ⛏️ 🪣 ✂️|💧 ☕ 🍷 🚫|👕 🧶 🧥 ☔|🚑 🏋️ 🛌 ☀️|🕛 🌅 🌆 🌃|🌳 🏠 🏫 🚗|🏠 🏊 🤿 🛟|📍 🚩 🛢️ 🪑|☁️ ☀️ 🌊 🌍|🔁 🌈 🌊 🌫️|📢 🥢 🚶 🤲|🪜 🛗 🧱 📦|🔦 🎈 🏮 🪁|⛱️ 🚗 🌞 🍳|🏢 🌾 ⛰️ ⛵|🌧️ 🌤️ 💧 ✨|🧯 🕯️ 🪟 🛏️|🗂️ 📄 🚪 🕳️|🛏️ 🪜 🪟 🤸|🏔️ 👀 🎣 😴|🚿 🧈 🪥 ♨️|⚓ 🐟 🌃 🛶|🧂 🍷 ☕ 🥤|☎️ 🥄 📖 🛌|🏃 🔊 🚘 🍽️|🚫 🌡️ 👫 🧸|🚧 🧗 ⛺ ⛏️".split("|").map(s=>s.split(" "));
+const $=s=>document.querySelector(s),game=$("#game");
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+let S=null,sound=true,audio;
+const calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+
+function beep(ok){if(!sound)return;try{audio??=new AudioContext();(ok?[523,659,784]:[220,160]).forEach((f,i)=>{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.11;o.frequency.value=f;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.2)})}catch{}}
+
+// levels mix all disasters: most have 5 questions, levels 4 and 8 have 10
+const SIZES=[5,5,5,10,5,5,5,10],N=SIZES.length;
+const order=[...[0,1,2,3].flatMap(k=>[...Array(32).keys()].filter(i=>i%4==k)),...Q.map((_,i)=>i).slice(32)];
+let used=0;const LEVELS=SIZES.map(n=>order.slice(used,used+=n));
+function start(level=0,perfect=Array(N).fill(false)){S={level,perfect,list:shuffle(LEVELS[level]).map(i=>({i,o:shuffle([Q[i][3],...Q[i][4]])})),n:0,score:0,streak:0,hint:false,pick:null,log:[]};render()}
+function go(level,perfect){start(level,perfect);game.scrollIntoView({block:"nearest"})}
+
+function render(){const c=S.list[S.n],q=Q[c.i];
+ game.innerHTML=`<div class="hud"><span>Level <b>${S.level+1}/${N}</b></span><span>Question <b>${S.n+1}/${S.list.length}</b></span><span>Score <b id="score">${S.score}</b></span><span>Streak 🔥 <b id="streak">${S.streak}</b></span><button id="snd" aria-label="Toggle sound">${sound?"🔊":"🔇"}</button></div>
+ <div class="bar"><i id="prog" style="width:${S.n/S.list.length*100}%"></i></div>
+ <div class="card q"><span class="tag">${T[q[0]][0]} ${q[0]} · ${q[1]}</span><h3>${q[2]}</h3></div>
+ <div class="opts">${c.o.map((o,i)=>`<div class="slot" style="animation-delay:${150+i*90}ms"><button class="opt"><i class="pic" aria-hidden="true">${PICS[c.i][[q[3],...q[4]].indexOf(o)]}</i><kbd>${"ABCD"[i]}</kbd><span>${o}</span></button></div>`).join("")}</div>
+ <div id="msg" aria-live="polite"></div>
+ <div class="tools"><button class="btn alt" id="hint">💡 Hint</button><button class="btn alt" id="quit">↺ Restart</button><button class="btn" id="next" disabled>${S.n+1<S.list.length?"Next →":"Finish 🏁"}</button></div>`;
+ game.querySelectorAll(".opt").forEach((b,i)=>{b.onclick=()=>answer(i);
+  b.onpointermove=e=>{if(b.disabled||calm||e.pointerType!="mouse")return;const r=b.getBoundingClientRect();b.style.transform=`rotateY(${((e.clientX-r.left)/r.width-.5)*18}deg) rotateX(${-((e.clientY-r.top)/r.height-.5)*22}deg) translateZ(14px)`};
+  b.onpointerleave=()=>b.style.transform=""});
+ $("#hint").onclick=hint;$("#next").onclick=next;$("#quit").onclick=()=>go(0);
+ $("#snd").onclick=e=>{sound=!sound;e.target.textContent=sound?"🔊":"🔇"};
+ if(S.hint)showHint();if(S.pick!=null)mark()}
+
+function showHint(){$("#msg").innerHTML=`<div class="note">💡 ${Q[S.list[S.n].i][5]}</div>`;$("#hint").disabled=true}
+function hint(){if(S.pick!=null||S.hint)return;S.hint=true;showHint()}
+
+function mark(){const c=S.list[S.n],q=Q[c.i],ok=c.o[S.pick]==q[3];
+ game.querySelectorAll(".opt").forEach((b,i)=>{b.disabled=true;b.style.transform="";if(c.o[i]==q[3])b.classList.add("right");else if(i==S.pick)b.classList.add("wrong")});
+ $("#msg").innerHTML=`<div class="note"><b>${ok?"✅ Correct!":"❌ Not quite."}</b> ${q[6]}</div>`;
+ $("#hint").disabled=true;$("#next").disabled=false;$("#prog").style.width=(S.n+1)/S.list.length*100+"%"}
+
+function answer(i){if(!S||S.done||S.pick!=null)return;const c=S.list[S.n],ok=c.o[i]==Q[c.i][3];
+ S.pick=i;S.log.push(ok);if(ok){S.score+=S.hint?5:10;S.streak++}else S.streak=0;
+ mark();beep(ok);if(ok)burst();for(const [id,v] of [["#score",S.score],["#streak",S.streak]]){$(id).textContent=v;if(ok)$(id).className="pop"}}
+
+function burst(){if(calm)return;const E=["🎉","👏","🌟","😄","👍","🥳","✨","💯"];
+ for(let i=0;i<24;i++){const e=document.createElement("span");e.className="emo";e.setAttribute("aria-hidden","true");e.textContent=E[Math.random()*E.length|0];
+ e.style.cssText=`left:${5+Math.random()*85}vw;font-size:${26+Math.random()*30}px;animation-delay:${Math.random()*.35}s;--x:${Math.random()*120-60}px`;document.body.append(e);setTimeout(()=>e.remove(),2400)}}
+
+function next(){if(!S||S.done||S.pick==null)return;if(S.n+1<S.list.length){S.n++;S.pick=null;S.hint=false;render()}else finish()}
+
+function finish(){S.done=true;const right=S.log.filter(Boolean).length,p=right/S.list.length,last=S.level==N-1;
+ S.perfect[S.level]=right==S.list.length;const all=S.perfect.every(Boolean);
+ const [m,t]=all?["👑",`Congratulations! You got all ${N} levels fully correct!`]:p==1?["🏆",`Congratulations! Perfect score in Level ${S.level+1}!`]:p>=.5?["🥈",`Good job! Level ${S.level+1} complete.`]:["📘",`Level ${S.level+1} complete. Try it again!`];
+ game.innerHTML=`<div class="card result"><div class="medal">${m}</div><h3>${t}</h3><div class="big" id="count">0</div><p>points · ${right} of ${S.list.length} correct</p>
+ <div class="review">${S.list.map((c,i)=>`<p>${S.log[i]?"✅":"❌"} ${Q[c.i][2]}<br><small>Answer: <b>${Q[c.i][3]}</b></small></p>`).join("")}</div>
+ <div class="tools" style="justify-content:center;flex-wrap:wrap">${last?'<button class="btn" id="restart">Play from Level 1</button>':`<button class="btn" id="up">Level ${S.level+2} →</button>`}<button class="btn alt" id="again">Retry Level ${S.level+1}</button></div></div>`;
+ $("#again").onclick=()=>go(S.level,S.perfect);
+ if(last)$("#restart").onclick=()=>go(0);else $("#up").onclick=()=>go(S.level+1,S.perfect);
+ let v=0;const el=$("#count"),score=S.score,tick=setInterval(()=>{v=Math.min(score,v+2);el.textContent=v;if(v>=score)clearInterval(tick)},25);
+ if((p==1||all)&&!calm)for(let i=0;i<110;i++){const b=document.createElement("i");b.className="bit";b.style.cssText=`left:${Math.random()*100}vw;background:hsl(${Math.random()*360} 90% 60%);animation-duration:${2+Math.random()*2}s;animation-delay:${Math.random()*.6}s`;document.body.append(b);setTimeout(()=>b.remove(),5000)}
+ game.scrollIntoView({block:"nearest"})}
+
+addEventListener("keydown",e=>{if(!S||S.done||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase(),i="abcd".indexOf(k);
+ if(k.length==1&&i>-1)answer(i);else if(k=="h")hint();else if(k=="enter"&&!e.target.closest("button,a")){next()}});
+
+// Start (keeps the game in place if the hosted page reloads)
+const hot=window.claude?.hot;
+hot?.snapshot(()=>({S}));
+function boot(d){if(d?.S?.perfect?.length==N&&!d.S.done){S=d.S;render()}else start()}
+hot?.ready?hot.ready(boot):boot(hot?.data??{});
+</script>
+</body>
+</html>

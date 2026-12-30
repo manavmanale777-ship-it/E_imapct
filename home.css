@@ -1,0 +1,95 @@
+body{
+    margin: 0;
+    padding: 0;
+    background: linear-gradient(to bottom, yellow, green);
+}
+
+.cards{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    width: 100vw;
+}
+
+.card_1{
+    position: absolute;
+    height: 65vh;
+    width: 75vw;
+    background-color: red;
+    border-radius: 25px;
+    border: 2px solid black;
+    box-shadow: 10px 10px 20px black;
+    z-index: 3;
+}
+
+.para{
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+    height: 65%;
+}
+
+.para p{
+    margin: 0;
+    justify-content: center;
+    white-space: pre-wrap;
+    color: white;
+    font-size: 45px;
+    text-align: center;
+}
+
+.button{
+    display: flex;
+    flex-direction: row;
+    justify-content: space-around;
+    position: relative;
+    top: 100px;
+    font-size: 60px;
+}
+
+button{
+    background-color: rgb(255, 255, 0);
+    border-radius: 20px;
+    height: 30px;
+    width: 80px;
+    border: 2px solid black;
+}
+
+#text{
+    font-size: 20px;
+    font-family: arial;
+}
+
+#text1{
+    font-size: 20px;
+    font-family: arial;
+    text-decoration: none;
+}
+
+a{
+    text-decoration: none;
+    color: black;
+}
+
+.card_2{
+    position: absolute;
+    height: 65vh;
+    width: 75vw;
+    background-color: red;
+    border-radius: 25px;
+    border: 2px solid black;
+    box-shadow: 10px 10px 20px black;
+    z-index: 2;
+}
+
+.card_3{
+    position: absolute;
+    height: 65vh;
+    width: 75vw;
+    background-color: red;
+    border-radius: 25px;
+    border: 2px solid black;
+    box-shadow: 10px 10px 20px black;
+    z-index: 1; 
+}

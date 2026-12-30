@@ -1,0 +1,59 @@
+*{
+    margin: 0;
+    padding: 0;
+}
+
+body{
+    background-color: pink;
+}
+
+.nav{
+    height: 60px;
+    width: 100vw;
+    background: linear-gradient(to right, #153010, yellow, #153010);
+    display: flex;
+    align-items: center;
+    position: fixed;
+    justify-content: center;
+    gap: 75%;
+    z-index: 200;
+}
+
+.nav i{
+    font-size: 20px;
+    color: white;
+    background: transparent;
+
+}
+
+#h1{
+    text-align: center;
+    position: absolute;
+    top: 80px;
+    left: 10%;
+    
+}
+
+.main{
+    height: 900px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-evenly;
+    position: absolute;
+    top: 150px;
+}
+
+.police{
+    width: 90%;
+    height: 150px;
+    border: 2px solid black;
+    border-radius: 30px;
+    background-color: rgb(179, 243, 247);
+    display: flex;
+    align-items: center;
+}
+
+.police h1{
+    text-align: center;
+}
